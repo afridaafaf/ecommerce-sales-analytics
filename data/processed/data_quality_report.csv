@@ -1,0 +1,7 @@
+stage,rows,note
+raw rows loaded,1067371,
+after dropping exact duplicates,1055238,"removed 12,133"
+after dropping rows missing key fields,1055238,removed 0
+after removing non-product service lines,1049157,"removed 6,081"
+after dropping non-positive prices,1043052,"removed 6,105"
+after dropping quantity/invoice-sign mismatches,1043052,removed 0

@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UK E-commerce Analytics - Customer Value and Returns</title>
+<meta name="description" content="Customer value and returns analysis of 1.04 million UK e-commerce transactions.">
+<style>
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: light;
+  --page:        #f9f9f9;
+  --surface:     #ffffff;
+  --ink:         #191919;
+  --ink-2:       #666666;
+  --grid:        #e7e7e7;
+  --axis:        #c2c2c2;
+  --border:      rgba(11,11,11,0.10);
+  --series-1:    #257de0;
+  --series-2:    #f47230;
+  --series-3:    #00b894;
+  --good:        #006c10;
+  --critical:    #dc3c3d;
+  --ramp-0: #cce3fd; --ramp-1: #9dc8f7; --ramp-2: #6aabf1;
+  --ramp-3: #338ced; --ramp-4: #2370cd; --ramp-5: #1757ac; --ramp-6: #0e3d7e;
+  --shadow: 0 1px 2px rgba(11,11,11,0.04), 0 4px 12px rgba(11,11,11,0.04);
+  --radius: 12px;
+  --font: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page:    #0b0b0b;
+    --surface: #191919;
+    --ink:     #efefef;
+    --ink-2:   #9c9c9c;
+    --grid:    #303030;
+    --axis:    #474747;
+    --border:  rgba(255,255,255,0.10);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --good:     #53c556;
+    --critical: #dc3c3d;
+    --ramp-0: #0e3d7e; --ramp-1: #1757ac; --ramp-2: #1b64be;
+    --ramp-3: #2370cd; --ramp-4: #338ced; --ramp-5: #6aabf1; --ramp-6: #9dc8f7;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page:    #0b0b0b;
+  --surface: #191919;
+  --ink:     #efefef;
+  --ink-2:   #9c9c9c;
+  --grid:    #303030;
+  --axis:    #474747;
+  --border:  rgba(255,255,255,0.10);
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --good:     #53c556;
+  --critical: #dc3c3d;
+  --ramp-0: #0e3d7e; --ramp-1: #1757ac; --ramp-2: #1b64be;
+  --ramp-3: #2370cd; --ramp-4: #338ced; --ramp-5: #6aabf1; --ramp-6: #9dc8f7;
+  --shadow: none;
+}
+
+/* ---------------------------------------------------------------- base */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font-family: var(--font); font-size: 15px; line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px 96px; }
+a { color: var(--series-1); }
+
+/* ---------------------------------------------------------------- header */
+header.top {
+  padding: 56px 0 28px; border-bottom: 1px solid var(--border); margin-bottom: 32px;
+}
+.eyebrow {
+  font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ink-2); font-weight: 600; margin: 0 0 10px;
+}
+h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.15; margin: 0 0 14px; font-weight: 650; letter-spacing: -0.02em; }
+.standfirst { font-size: 17px; color: var(--ink-2); margin: 0 0 20px; max-width: 70ch; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 10px; font-size: 13px; color: var(--ink-2); align-items: center; }
+.chip {
+  border: 1px solid var(--border); border-radius: 999px; padding: 4px 11px;
+  background: var(--surface);
+}
+.theme-toggle {
+  margin-left: auto; border: 1px solid var(--border); background: var(--surface);
+  color: var(--ink-2); border-radius: 999px; padding: 5px 13px; cursor: pointer;
+  font: inherit; font-size: 13px;
+}
+.theme-toggle:hover { color: var(--ink); }
+
+/* ---------------------------------------------------------------- tiles */
+.tiles {
+  display: grid; gap: 14px; margin-bottom: 44px;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+}
+.tile {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px 18px 16px; box-shadow: var(--shadow);
+}
+.tile .label { font-size: 12.5px; color: var(--ink-2); margin-bottom: 6px; }
+.tile .value { font-size: 27px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.tile .note { font-size: 12.5px; color: var(--ink-2); margin-top: 5px; }
+.tile .note strong { color: var(--ink); font-weight: 600; }
+
+/* ---------------------------------------------------------------- sections */
+section.qa { margin-bottom: 20px; }
+.qhead {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px 26px; margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+.qlabel {
+  font-size: 12px; letter-spacing: 0.07em; text-transform: uppercase;
+  font-weight: 650; color: var(--series-1); margin-bottom: 9px;
+}
+.qhead h2 { font-size: 22px; margin: 0 0 12px; font-weight: 640; letter-spacing: -0.01em; line-height: 1.3; }
+.qhead .answer { font-size: 15.5px; color: var(--ink); margin: 0; max-width: 85ch; }
+.qhead .answer strong { font-weight: 650; }
+
+.grid { display: grid; gap: 16px; margin-bottom: 18px; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); align-items: start; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px 16px; box-shadow: var(--shadow);
+  min-width: 0;
+}
+.card h3 { font-size: 16px; margin: 0 0 4px; font-weight: 640; letter-spacing: -0.01em; }
+.card .sub { font-size: 13px; color: var(--ink-2); margin: 0 0 16px; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.legend i.line { width: 15px; height: 2.5px; border-radius: 2px; }
+
+/* table view */
+.tableview { margin-top: 14px; }
+.tableview summary {
+  cursor: pointer; font-size: 12.5px; color: var(--ink-2); list-style: none;
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 0;
+}
+.tableview summary::-webkit-details-marker { display: none; }
+.tableview summary::before { content: "▸"; font-size: 10px; }
+.tableview[open] summary::before { content: "▾"; }
+.tableview summary:hover { color: var(--ink); }
+.tableview table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12.5px; }
+.tableview th, .tableview td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.tableview th:first-child, .tableview td:first-child { text-align: left; }
+.tableview th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+.tableview td { font-variant-numeric: tabular-nums; }
+
+/* tooltip */
+.tip {
+  position: absolute; pointer-events: none; opacity: 0; transition: opacity .09s;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+  box-shadow: 0 3px 14px rgba(11,11,11,0.13); padding: 9px 11px; font-size: 12.5px;
+  min-width: 132px; z-index: 20;
+}
+.tip .t-head { color: var(--ink-2); font-size: 11.5px; margin-bottom: 5px; }
+.tip .t-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.tip .t-key { width: 14px; height: 2.5px; border-radius: 2px; flex: none; }
+.tip .t-val { font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.tip .t-name { color: var(--ink-2); }
+
+/* segmented bar - built in HTML, not SVG, so 28px stays 28px at any width */
+.segbar { display: flex; gap: 2px; width: 100%; }
+.segbar .seg {
+  height: 28px; border-radius: 4px; display: flex; align-items: center;
+  padding: 0 12px; color: #ffffff; font-size: 13px; font-weight: 650;
+  overflow: hidden; white-space: nowrap; cursor: default;
+}
+.segbar .seg:hover { filter: brightness(1.06); }
+
+/* callout */
+.callout {
+  background: var(--surface); border: 1px solid var(--border);
+  border-left: 3px solid var(--series-1);
+  border-radius: var(--radius); padding: 20px 24px; margin-bottom: 40px; box-shadow: var(--shadow);
+}
+.callout h4 { margin: 0 0 12px; font-size: 14px; font-weight: 650; letter-spacing: -0.005em; }
+.callout ol { margin: 0; padding-left: 20px; }
+.callout li { margin-bottom: 9px; max-width: 88ch; }
+.callout li:last-child { margin-bottom: 0; }
+.callout .impact { color: var(--ink-2); font-size: 13.5px; }
+
+/* method */
+.method { border-top: 1px solid var(--border); padding-top: 32px; margin-top: 28px; }
+.method h2 { font-size: 18px; margin: 0 0 16px; font-weight: 640; }
+.method-grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.method h5 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--ink); }
+.method p, .method li { font-size: 13.5px; color: var(--ink-2); margin: 0 0 7px; }
+.method ul { margin: 0; padding-left: 18px; }
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+  background: var(--page); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px;
+}
+footer.foot { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border); font-size: 13px; color: var(--ink-2); }
+
+@media (max-width: 760px) {
+  .wrap { padding: 0 16px 64px; }
+  .grid.two { grid-template-columns: 1fr; }
+  .card { padding: 16px 15px 12px; }
+}
+@media print { .theme-toggle { display: none; } .tableview[open] { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <p class="eyebrow">Python portfolio project &middot; Data analytics</p>
+  <h1>Where the revenue comes from, and what the returns figure is hiding</h1>
+  <p class="standfirst">
+    An analysis of <strong>1,043,052 transaction lines</strong> from a UK online gift retailer,
+    covering December 2009 to December 2011. Two business questions, answered with Python and SQL.
+  </p>
+  <div class="meta">
+    <span class="chip">Afrida Afaf</span>
+    <span class="chip">Source: UCI Online Retail II</span>
+    <span class="chip">Python &middot; pandas &middot; SQL &middot; matplotlib</span>
+    <span class="chip"><a href="https://github.com/afridaafaf/ecommerce-sales-analytics">Code on GitHub</a></span>
+    <button class="theme-toggle" id="themeToggle" type="button">Dark mode</button>
+  </div>
+</header>
+
+<div class="tiles" id="tiles"></div>
+
+<!-- ============================================ QUESTION 1 -->
+<section class="qa">
+  <div class="qhead">
+    <div class="qlabel">Business question 1</div>
+    <h2>Marketing budget is flat next year. Which customers actually drive the revenue,
+        and where should the retention spend go?</h2>
+    <p class="answer">
+      Revenue is far more concentrated than the customer count suggests.
+      <strong>The top 10% of customers produce 63% of net revenue</strong>, and a single
+      segment &mdash; 844 <em>Champions</em>, 14% of the base &mdash; produces
+      <strong>53%</strong>. Against that, <strong>£2.31M (13.9% of attributable revenue)</strong>
+      sits with 2,725 customers who have gone quiet. The highest-value target is not the
+      largest group: 74 <em>Cannot Lose Them</em> customers are worth
+      <strong>£6,641 each</strong> and have not ordered in roughly 11 months.
+    </p>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>Net revenue by month</h3>
+      <p class="sub">December 2009 to December 2011. The final month is part-complete, to 9 December.</p>
+      <div class="chart" id="c-monthly"></div>
+    </div>
+    <div class="card">
+      <h3>Revenue concentration</h3>
+      <p class="sub">Cumulative share of net revenue, customers ranked highest to lowest.</p>
+      <div class="chart" id="c-pareto"></div>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>Customers against revenue, by segment</h3>
+      <p class="sub">RFM segments. Both series are shares of their own total, so they share one axis.</p>
+      <div class="chart" id="c-segments"></div>
+    </div>
+    <div class="card">
+      <h3>The recency &times; frequency grid</h3>
+      <p class="sub">Number of customers in each cell. Darker means more customers.</p>
+      <div class="chart" id="c-heatmap"></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h4>What I would do with this</h4>
+    <ol>
+      <li><strong>Protect the 844 Champions before chasing new customers.</strong>
+        They carry 53% of revenue. A one-point improvement in their retention is worth more
+        than a 10% lift in new-customer acquisition.
+        <span class="impact">Revenue exposed: £8.81M.</span></li>
+      <li><strong>Put a named account manager on the 74 &ldquo;Cannot Lose Them&rdquo; accounts.</strong>
+        They average £6,641 each and are ~11 months silent. At 74 accounts this is a
+        phone-call-sized problem, not a campaign.
+        <span class="impact">Revenue at stake: £491K.</span></li>
+      <li><strong>Win back &ldquo;At Risk&rdquo; with a time-boxed offer, and let most
+        &ldquo;Hibernating&rdquo; go.</strong> At Risk holds £941K across 766 customers
+        (£1,229 each); Hibernating holds £658K across 1,495 (£440 each). The first is worth
+        discounting for, the second mostly is not.</li>
+      <li><strong>Fix customer identification at checkout.</strong> 22.5% of lines carry no
+        customer ID, so £2.66M of revenue cannot be attributed to anyone and is invisible to
+        every segmentation above.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================ QUESTION 2 -->
+<section class="qa">
+  <div class="qhead">
+    <div class="qlabel">Business question 2</div>
+    <h2>Finance reports £723K lost to returns. Is that figure real, and where should
+        operations actually intervene?</h2>
+    <p class="answer">
+      Roughly half of it is not a return. <strong>£355.8K (49.2%)</strong> is rapid
+      order-entry reversal &mdash; a cancellation matching a sale on customer, product and exact
+      quantity inside 24 hours. Two mistyped bulk orders alone account for
+      <strong>£245.7K, 34% of the entire figure</strong>, both reversed within 20 minutes.
+      Restating on that basis takes the return rate from <strong>3.61% to 1.87%</strong>.
+      What remains is concentrated, not company-wide: one seven-variant product family returns
+      <strong>36%</strong> of everything it sells, and Spain returns at
+      <strong>3.5&times;</strong> the UK rate.
+    </p>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h3>What the £723K is actually made of</h3>
+    <p class="sub">Order-entry reversals separated from genuine customer returns.</p>
+    <div class="chart" id="c-composition"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>Return rate by month</h3>
+      <p class="sub">Returned value as a share of gross revenue. Spikes are single bulk reversals.</p>
+      <div class="chart" id="c-returns-monthly"></div>
+    </div>
+    <div class="card">
+      <h3>Return rate by market</h3>
+      <p class="sub">Markets with at least £25,000 of gross trade, against the UK baseline.</p>
+      <div class="chart" id="c-countries"></div>
+    </div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <h3>One product family, every colourway</h3>
+      <p class="sub">Stock-code family 79323. A bad colour is merchandising; all seven is the product.</p>
+      <div class="chart" id="c-family"></div>
+    </div>
+    <div class="card">
+      <h3>How concentrated the leakage is</h3>
+      <p class="sub">Share of all returned value held by the worst N products, of 2,885 that saw a return.</p>
+      <div class="chart" id="c-concentration"></div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h4>What I would do with this</h4>
+    <ol>
+      <li><strong>Stop reporting reversals as returns.</strong> They are a data-entry artefact.
+        Reporting them together overstates the problem by roughly 2&times; and sends operations
+        after a warehouse issue that is really a keyboard issue.
+        <span class="impact">Restated rate: 1.87%, not 3.61%.</span></li>
+      <li><strong>Add a confirmation step for unusually large order lines.</strong> Two orders of
+        80,995 and 74,215 units were keyed and reversed within 20 minutes. A quantity threshold
+        prompt would have caught both.
+        <span class="impact">Would have prevented £245.7K of false returns.</span></li>
+      <li><strong>Withdraw or re-source product family 79323.</strong> All seven colourways return
+        between 29% and 99%, against a 3.6% company baseline. Consistency across every variant
+        points at the product, not at taste.
+        <span class="impact">Recovers ~£17.9K a year and removes a warranty liability.</span></li>
+      <li><strong>Audit Spanish fulfilment.</strong> Spain returns 13.1% by value against the UK's
+        3.7% on £98.6K of trade. France (5.6%) and Denmark (5.9%) are worth the same look.</li>
+      <li><strong>Target the tail, not the whole catalogue.</strong> 29 SKUs carry 18.6% of genuine
+        returns, and the worst 100 carry 64%. That is a reviewable list, not a company-wide programme.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================================ METHOD -->
+<section class="method">
+  <h2>Method and data notes</h2>
+  <div class="method-grid">
+    <div>
+      <h5>Source</h5>
+      <p>Online Retail II, UCI Machine Learning Repository (ID 502). Real invoice lines from a
+         UK-registered online gift retailer, 01/12/2009 to 09/12/2011. Two worksheets,
+         1,067,371 raw rows.</p>
+    </div>
+    <div>
+      <h5>Cleaning</h5>
+      <ul>
+        <li>12,133 exact duplicate lines removed</li>
+        <li>6,081 non-product service lines removed (postage, bank charges, manual adjustments)</li>
+        <li>6,105 lines with a non-positive price removed (write-offs, not trade)</li>
+        <li>1,043,052 lines retained</li>
+      </ul>
+    </div>
+    <div>
+      <h5>Definitions</h5>
+      <ul>
+        <li><strong>Net revenue</strong> = quantity &times; price, with returns carrying a negative
+            quantity, so returns are already netted off.</li>
+        <li><strong>Return rate</strong> is measured by value, not line count, because value is
+            what reaches the margin.</li>
+        <li><strong>Monetary</strong> in RFM is net, so a customer is not credited for goods
+            they sent back.</li>
+      </ul>
+    </div>
+    <div>
+      <h5>Known limits</h5>
+      <ul>
+        <li>22.5% of lines have no customer ID, so segment shares are of attributable revenue
+            (£16.66M), not the full £19.33M.</li>
+        <li>December 2011 is part-complete and dips for that reason, not a trading reason.</li>
+        <li>The reversal rule needs an exact quantity match inside 24 hours. A partial or slower
+            correction is still counted as a genuine return, so 1.87% is a conservative restatement.</li>
+        <li>No cost data, so this is revenue analysis, not margin analysis.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot">
+    Built with Python (pandas, matplotlib) and SQLite. Charts hand-rendered as SVG &mdash; no
+    charting library. Every chart has a table view beneath it.
+    <a href="https://github.com/afridaafaf/ecommerce-sales-analytics">Full code and SQL on GitHub</a>.
+  </footer>
+</section>
+
+</div>
+
+<script>
+/* ==================================================================
+   Data, injected at build time by src/06_build_dashboard.py
+   ================================================================== */
+const DATA = {"tiles":[{"label":"Net revenue","value":"\u00a319.33M","note":"across 25 months","noteStrong":"39,516 orders"},{"label":"Customers","value":"5,875","note":"of revenue","noteStrong":"Top 10% \u2192 63%"},{"label":"Average order value","value":"\u00a3507","note":"across 4,721 products"},{"label":"Revenue at risk","value":"\u00a32.31M","note":"who have gone quiet","noteStrong":"2,725 customers"},{"label":"Return rate","value":"1.87%","note":"once order-entry reversals are removed","noteStrong":"was 3.61%"}],"monthly":[{"month":"2009-12","gross":797738.02,"returned":19558.08,"net":778179.94,"orders":1666},{"month":"2010-01","gross":612271.2,"returned":7465.63,"net":604805.57,"orders":1049},{"month":"2010-02","gross":537893.54,"returned":12575.44,"net":525318.1,"orders":1189},{"month":"2010-03","gross":761665.62,"returned":9603.85,"net":752061.77,"orders":1647},{"month":"2010-04","gross":646233.18,"returned":10025.26,"net":636207.92,"orders":1435},{"month":"2010-05","gross":643474.28,"returned":37192.89,"net":606281.39,"orders":1484},{"month":"2010-06","gross":696439.47,"returned":26336.86,"net":670102.61,"orders":1612},{"month":"2010-07","gross":632983.51,"returned":17132.73,"net":615850.78,"orders":1507},{"month":"2010-08","gross":674036.87,"returned":12397.6,"net":661639.27,"orders":1402},{"month":"2010-09","gross":869224.44,"returned":27686.42,"net":841538.02,"orders":1789},{"month":"2010-10","gross":1094357.68,"returned":25451.07,"net":1068906.61,"orders":2244},{"month":"2010-11","gross":1429553.47,"returned":35098.98,"net":1394454.49,"orders":2719},{"month":"2010-12","gross":1183561.03,"returned":24410.91,"net":1159150.12,"orders":1550},{"month":"2011-01","gross":670361.99,"returned":91525.05,"net":578836.94,"orders":1081},{"month":"2011-02","gross":507783.42,"returned":8335.52,"net":499447.9,"orders":1093},{"month":"2011-03","gross":689708.49,"returned":10504.3,"net":679204.19,"orders":1440},{"month":"2011-04","gross":515354.78,"returned":33316.06,"net":482038.72,"orders":1235},{"month":"2011-05","gross":739914.35,"returned":8948.23,"net":730966.12,"orders":1668},{"month":"2011-06","gross":737558.98,"returned":13713.84,"net":723845.14,"orders":1525},{"month":"2011-07","gross":688144.79,"returned":11407.26,"net":676737.53,"orders":1452},{"month":"2011-08","gross":724196.76,"returned":22926.57,"net":701270.19,"orders":1339},{"month":"2011-09","gross":1028313.8,"returned":16980.64,"net":1011333.16,"orders":1818},{"month":"2011-10","gross":1103310.96,"returned":41613.03,"net":1061697.93,"orders":2005},{"month":"2011-11","gross":1452112.69,"returned":24991.44,"net":1427121.25,"orders":2751},{"month":"2011-12","gross":614487.63,"returned":174091.36,"net":440396.27,"orders":816}],"pareto":[{"cpct":0.017,"rpct":3.638},{"cpct":0.394,"rpct":22.702},{"cpct":0.771,"rpct":28.76},{"cpct":1.148,"rpct":32.559},{"cpct":1.524,"rpct":35.544},{"cpct":1.901,"rpct":38.02},{"cpct":2.278,"rpct":40.188},{"cpct":2.655,"rpct":42.127},{"cpct":3.032,"rpct":43.86},{"cpct":3.409,"rpct":45.48},{"cpct":3.785,"rpct":47.003},{"cpct":4.162,"rpct":48.407},{"cpct":4.539,"rpct":49.71},{"cpct":4.916,"rpct":50.963},{"cpct":5.293,"rpct":52.161},{"cpct":5.67,"rpct":53.301},{"cpct":6.047,"rpct":54.388},{"cpct":6.423,"rpct":55.421},{"cpct":6.8,"rpct":56.398},{"cpct":7.177,"rpct":57.324},{"cpct":7.554,"rpct":58.21},{"cpct":7.931,"rpct":59.067},{"cpct":8.308,"rpct":59.894},{"cpct":8.684,"rpct":60.696},{"cpct":9.061,"rpct":61.469},{"cpct":9.438,"rpct":62.218},{"cpct":9.815,"rpct":62.949},{"cpct":10.192,"rpct":63.654},{"cpct":10.569,"rpct":64.333},{"cpct":10.945,"rpct":64.994},{"cpct":11.322,"rpct":65.634},{"cpct":11.699,"rpct":66.251},{"cpct":12.076,"rpct":66.852},{"cpct":12.453,"rpct":67.437},{"cpct":12.83,"rpct":68.014},{"cpct":13.207,"rpct":68.576},{"cpct":13.583,"rpct":69.125},{"cpct":13.96,"rpct":69.662},{"cpct":14.337,"rpct":70.184},{"cpct":14.714,"rpct":70.694},{"cpct":15.091,"rpct":71.194},{"cpct":15.468,"rpct":71.68},{"cpct":15.845,"rpct":72.156},{"cpct":16.221,"rpct":72.622},{"cpct":16.598,"rpct":73.076},{"cpct":16.975,"rpct":73.521},{"cpct":17.352,"rpct":73.959},{"cpct":17.729,"rpct":74.389},{"cpct":18.105,"rpct":74.809},{"cpct":18.482,"rpct":75.221},{"cpct":18.859,"rpct":75.627},{"cpct":19.236,"rpct":76.026},{"cpct":19.613,"rpct":76.418},{"cpct":19.99,"rpct":76.802},{"cpct":20.367,"rpct":77.181},{"cpct":20.743,"rpct":77.55},{"cpct":21.12,"rpct":77.913},{"cpct":21.497,"rpct":78.267},{"cpct":21.874,"rpct":78.612},{"cpct":22.251,"rpct":78.95},{"cpct":22.628,"rpct":79.282},{"cpct":23.005,"rpct":79.609},{"cpct":23.381,"rpct":79.929},{"cpct":23.758,"rpct":80.244},{"cpct":24.135,"rpct":80.552},{"cpct":24.512,"rpct":80.854},{"cpct":24.889,"rpct":81.153},{"cpct":25.265,"rpct":81.445},{"cpct":25.642,"rpct":81.731},{"cpct":26.019,"rpct":82.013},{"cpct":26.396,"rpct":82.29},{"cpct":26.773,"rpct":82.562},{"cpct":27.15,"rpct":82.83},{"cpct":27.527,"rpct":83.094},{"cpct":27.903,"rpct":83.355},{"cpct":28.28,"rpct":83.612},{"cpct":28.657,"rpct":83.864},{"cpct":29.034,"rpct":84.111},{"cpct":29.411,"rpct":84.354},{"cpct":29.788,"rpct":84.592},{"cpct":30.164,"rpct":84.827},{"cpct":30.541,"rpct":85.057},{"cpct":30.918,"rpct":85.285},{"cpct":31.295,"rpct":85.509},{"cpct":31.672,"rpct":85.73},{"cpct":32.049,"rpct":85.948},{"cpct":32.425,"rpct":86.163},{"cpct":32.802,"rpct":86.376},{"cpct":33.179,"rpct":86.585},{"cpct":33.556,"rpct":86.79},{"cpct":33.933,"rpct":86.992},{"cpct":34.31,"rpct":87.192},{"cpct":34.687,"rpct":87.389},{"cpct":35.063,"rpct":87.581},{"cpct":35.44,"rpct":87.771},{"cpct":35.817,"rpct":87.959},{"cpct":36.194,"rpct":88.143},{"cpct":36.571,"rpct":88.325},{"cpct":36.948,"rpct":88.504},{"cpct":37.324,"rpct":88.68},{"cpct":37.701,"rpct":88.853},{"cpct":38.078,"rpct":89.023},{"cpct":38.455,"rpct":89.191},{"cpct":38.832,"rpct":89.358},{"cpct":39.209,"rpct":89.522},{"cpct":39.586,"rpct":89.684},{"cpct":39.962,"rpct":89.843},{"cpct":40.339,"rpct":90.0},{"cpct":40.716,"rpct":90.156},{"cpct":41.093,"rpct":90.309},{"cpct":41.47,"rpct":90.461},{"cpct":41.846,"rpct":90.61},{"cpct":42.223,"rpct":90.758},{"cpct":42.6,"rpct":90.904},{"cpct":42.977,"rpct":91.047},{"cpct":43.354,"rpct":91.189},{"cpct":43.731,"rpct":91.329},{"cpct":44.108,"rpct":91.468},{"cpct":44.484,"rpct":91.605},{"cpct":44.861,"rpct":91.74},{"cpct":45.238,"rpct":91.873},{"cpct":45.615,"rpct":92.006},{"cpct":45.992,"rpct":92.136},{"cpct":46.369,"rpct":92.265},{"cpct":46.745,"rpct":92.391},{"cpct":47.122,"rpct":92.517},{"cpct":47.499,"rpct":92.64},{"cpct":47.876,"rpct":92.762},{"cpct":48.253,"rpct":92.883},{"cpct":48.63,"rpct":93.002},{"cpct":49.007,"rpct":93.121},{"cpct":49.383,"rpct":93.237},{"cpct":49.76,"rpct":93.352},{"cpct":50.137,"rpct":93.466},{"cpct":50.514,"rpct":93.578},{"cpct":50.891,"rpct":93.689},{"cpct":51.268,"rpct":93.799},{"cpct":51.644,"rpct":93.907},{"cpct":52.021,"rpct":94.014},{"cpct":52.398,"rpct":94.119},{"cpct":52.775,"rpct":94.223},{"cpct":53.152,"rpct":94.325},{"cpct":53.529,"rpct":94.427},{"cpct":53.905,"rpct":94.527},{"cpct":54.282,"rpct":94.626},{"cpct":54.659,"rpct":94.724},{"cpct":55.036,"rpct":94.82},{"cpct":55.413,"rpct":94.914},{"cpct":55.79,"rpct":95.008},{"cpct":56.166,"rpct":95.1},{"cpct":56.543,"rpct":95.191},{"cpct":56.92,"rpct":95.28},{"cpct":57.297,"rpct":95.368},{"cpct":57.674,"rpct":95.455},{"cpct":58.051,"rpct":95.541},{"cpct":58.428,"rpct":95.626},{"cpct":58.804,"rpct":95.709},{"cpct":59.181,"rpct":95.791},{"cpct":59.558,"rpct":95.872},{"cpct":59.935,"rpct":95.952},{"cpct":60.312,"rpct":96.031},{"cpct":60.689,"rpct":96.109},{"cpct":61.065,"rpct":96.186},{"cpct":61.442,"rpct":96.261},{"cpct":61.819,"rpct":96.335},{"cpct":62.196,"rpct":96.408},{"cpct":62.573,"rpct":96.48},{"cpct":62.95,"rpct":96.551},{"cpct":63.327,"rpct":96.621},{"cpct":63.703,"rpct":96.69},{"cpct":64.08,"rpct":96.758},{"cpct":64.457,"rpct":96.825},{"cpct":64.834,"rpct":96.891},{"cpct":65.211,"rpct":96.956},{"cpct":65.588,"rpct":97.02},{"cpct":65.964,"rpct":97.083},{"cpct":66.341,"rpct":97.145},{"cpct":66.718,"rpct":97.205},{"cpct":67.095,"rpct":97.265},{"cpct":67.472,"rpct":97.324},{"cpct":67.849,"rpct":97.382},{"cpct":68.225,"rpct":97.439},{"cpct":68.602,"rpct":97.495},{"cpct":68.979,"rpct":97.55},{"cpct":69.356,"rpct":97.605},{"cpct":69.733,"rpct":97.659},{"cpct":70.11,"rpct":97.712},{"cpct":70.487,"rpct":97.764},{"cpct":70.863,"rpct":97.815},{"cpct":71.24,"rpct":97.866},{"cpct":71.617,"rpct":97.917},{"cpct":71.994,"rpct":97.966},{"cpct":72.371,"rpct":98.015},{"cpct":72.748,"rpct":98.064},{"cpct":73.124,"rpct":98.111},{"cpct":73.501,"rpct":98.158},{"cpct":73.878,"rpct":98.205},{"cpct":74.255,"rpct":98.25},{"cpct":74.632,"rpct":98.296},{"cpct":75.009,"rpct":98.34},{"cpct":75.385,"rpct":98.384},{"cpct":75.762,"rpct":98.428},{"cpct":76.139,"rpct":98.471},{"cpct":76.516,"rpct":98.513},{"cpct":76.893,"rpct":98.555},{"cpct":77.27,"rpct":98.596},{"cpct":77.647,"rpct":98.637},{"cpct":78.023,"rpct":98.678},{"cpct":78.4,"rpct":98.718},{"cpct":78.777,"rpct":98.757},{"cpct":79.154,"rpct":98.796},{"cpct":79.531,"rpct":98.835},{"cpct":79.907,"rpct":98.872},{"cpct":80.284,"rpct":98.909},{"cpct":80.661,"rpct":98.945},{"cpct":81.038,"rpct":98.98},{"cpct":81.415,"rpct":99.014},{"cpct":81.792,"rpct":99.047},{"cpct":82.169,"rpct":99.08},{"cpct":82.545,"rpct":99.113},{"cpct":82.922,"rpct":99.144},{"cpct":83.299,"rpct":99.176},{"cpct":83.676,"rpct":99.206},{"cpct":84.053,"rpct":99.236},{"cpct":84.43,"rpct":99.266},{"cpct":84.806,"rpct":99.294},{"cpct":85.183,"rpct":99.323},{"cpct":85.56,"rpct":99.351},{"cpct":85.937,"rpct":99.378},{"cpct":86.314,"rpct":99.405},{"cpct":86.691,"rpct":99.431},{"cpct":87.067,"rpct":99.456},{"cpct":87.444,"rpct":99.481},{"cpct":87.821,"rpct":99.505},{"cpct":88.198,"rpct":99.529},{"cpct":88.575,"rpct":99.552},{"cpct":88.952,"rpct":99.575},{"cpct":89.329,"rpct":99.597},{"cpct":89.705,"rpct":99.618},{"cpct":90.082,"rpct":99.639},{"cpct":90.459,"rpct":99.66},{"cpct":90.836,"rpct":99.68},{"cpct":91.213,"rpct":99.701},{"cpct":91.59,"rpct":99.72},{"cpct":91.966,"rpct":99.739},{"cpct":92.343,"rpct":99.757},{"cpct":92.72,"rpct":99.775},{"cpct":93.097,"rpct":99.793},{"cpct":93.474,"rpct":99.81},{"cpct":93.851,"rpct":99.826},{"cpct":94.228,"rpct":99.842},{"cpct":94.604,"rpct":99.858},{"cpct":94.981,"rpct":99.873},{"cpct":95.358,"rpct":99.887},{"cpct":95.735,"rpct":99.901},{"cpct":96.112,"rpct":99.915},{"cpct":96.489,"rpct":99.928},{"cpct":96.865,"rpct":99.94},{"cpct":97.242,"rpct":99.952},{"cpct":97.619,"rpct":99.962},{"cpct":97.996,"rpct":99.972},{"cpct":98.373,"rpct":99.981},{"cpct":98.75,"rpct":99.988},{"cpct":99.126,"rpct":99.994},{"cpct":99.503,"rpct":99.998},{"cpct":99.88,"rpct":100.0},{"cpct":100.0,"rpct":100.0}],"checkpoints":[{"pct":1,"customers":58,"revenue":5189425.25,"rpct":31.14},{"pct":5,"customers":291,"revenue":8529760.88,"rpct":51.18},{"pct":10,"customers":583,"revenue":10544191.07,"rpct":63.27},{"pct":20,"customers":1167,"revenue":12798883.41,"rpct":76.8},{"pct":50,"customers":2919,"revenue":15568989.74,"rpct":93.42},{"pct":80,"customers":4670,"revenue":16478146.86,"rpct":98.88},{"pct":100,"customers":5838,"revenue":16664717.46,"rpct":100.0}],"segments":[{"segment":"Champions","customers":844,"customer_pct":14.46,"net_revenue":8812886.69,"revenue_pct":52.88,"per_customer":10441.81,"avg_recency":8.12},{"segment":"Loyal Customers","customers":1133,"customer_pct":19.41,"net_revenue":4476845.71,"revenue_pct":26.86,"per_customer":3951.32,"avg_recency":65.77},{"segment":"At Risk","customers":766,"customer_pct":13.12,"net_revenue":941052.94,"revenue_pct":5.65,"per_customer":1228.53,"avg_recency":371.66},{"segment":"Hibernating","customers":1495,"customer_pct":25.61,"net_revenue":658472.46,"revenue_pct":3.95,"per_customer":440.45,"avg_recency":455.08},{"segment":"Potential Loyalists","customers":692,"customer_pct":11.85,"net_revenue":642240.3,"revenue_pct":3.85,"per_customer":928.09,"avg_recency":25.23},{"segment":"Cannot Lose Them","customers":74,"customer_pct":1.27,"net_revenue":491437.61,"revenue_pct":2.95,"per_customer":6641.05,"avg_recency":338.31},{"segment":"Need Attention","customers":264,"customer_pct":4.52,"net_revenue":349808.74,"revenue_pct":2.1,"per_customer":1325.03,"avg_recency":111.35},{"segment":"About to Sleep","customers":390,"customer_pct":6.68,"net_revenue":219453.2,"revenue_pct":1.32,"per_customer":562.7,"avg_recency":105.05},{"segment":"Promising","customers":123,"customer_pct":2.11,"net_revenue":49627.82,"revenue_pct":0.3,"per_customer":403.48,"avg_recency":37.59},{"segment":"New Customers","customers":57,"customer_pct":0.98,"net_revenue":22891.99,"revenue_pct":0.14,"per_customer":401.61,"avg_recency":10.0}],"heatmap":[{"r":1,"f":1,"customers":499,"revenue":210132.77},{"r":1,"f":2,"customers":382,"revenue":160626.91},{"r":1,"f":3,"customers":193,"revenue":164635.31},{"r":1,"f":4,"customers":75,"revenue":149525.89},{"r":1,"f":5,"customers":19,"revenue":81278.09},{"r":2,"f":1,"customers":300,"revenue":131708.02},{"r":2,"f":2,"customers":314,"revenue":156004.76},{"r":2,"f":3,"customers":289,"revenue":283469.75},{"r":2,"f":4,"customers":209,"revenue":343421.99},{"r":2,"f":5,"customers":55,"revenue":410159.52},{"r":3,"f":1,"customers":189,"revenue":92655.73},{"r":3,"f":2,"customers":201,"revenue":126797.47},{"r":3,"f":3,"customers":264,"revenue":349808.74},{"r":3,"f":4,"customers":318,"revenue":634126.47},{"r":3,"f":5,"customers":196,"revenue":972464.21},{"r":4,"f":1,"customers":123,"revenue":49627.82},{"r":4,"f":2,"customers":166,"revenue":113704.4},{"r":4,"f":3,"customers":259,"revenue":267178.4},{"r":4,"f":4,"customers":295,"revenue":672480.57},{"r":4,"f":5,"customers":324,"revenue":2197774.46},{"r":5,"f":1,"customers":57,"revenue":22891.99},{"r":5,"f":2,"customers":104,"revenue":72347.46},{"r":5,"f":3,"customers":163,"revenue":189010.04},{"r":5,"f":4,"customers":270,"revenue":553115.38},{"r":5,"f":5,"customers":574,"revenue":8259771.31}],"returns":{"gross":20050680.95,"total":723289.02,"reversed":355827.59,"genuine":367461.43,"reversal_lines":1349,"headline_rate":3.61,"restated_rate":1.87},"returns_monthly":[{"month":"2009-12","gross":797738.02,"returned":19558.08,"rate":2.45},{"month":"2010-01","gross":612271.2,"returned":7465.63,"rate":1.22},{"month":"2010-02","gross":537893.54,"returned":12575.44,"rate":2.34},{"month":"2010-03","gross":761665.62,"returned":9603.85,"rate":1.26},{"month":"2010-04","gross":646233.18,"returned":10025.26,"rate":1.55},{"month":"2010-05","gross":643474.28,"returned":37192.89,"rate":5.78},{"month":"2010-06","gross":696439.47,"returned":26336.86,"rate":3.78},{"month":"2010-07","gross":632983.51,"returned":17132.73,"rate":2.71},{"month":"2010-08","gross":674036.87,"returned":12397.6,"rate":1.84},{"month":"2010-09","gross":869224.44,"returned":27686.42,"rate":3.19},{"month":"2010-10","gross":1094357.68,"returned":25451.07,"rate":2.33},{"month":"2010-11","gross":1429553.47,"returned":35098.98,"rate":2.46},{"month":"2010-12","gross":1183561.03,"returned":24410.91,"rate":2.06},{"month":"2011-01","gross":670361.99,"returned":91525.05,"rate":13.65},{"month":"2011-02","gross":507783.42,"returned":8335.52,"rate":1.64},{"month":"2011-03","gross":689708.49,"returned":10504.3,"rate":1.52},{"month":"2011-04","gross":515354.78,"returned":33316.06,"rate":6.46},{"month":"2011-05","gross":739914.35,"returned":8948.23,"rate":1.21},{"month":"2011-06","gross":737558.98,"returned":13713.84,"rate":1.86},{"month":"2011-07","gross":688144.79,"returned":11407.26,"rate":1.66},{"month":"2011-08","gross":724196.76,"returned":22926.57,"rate":3.17},{"month":"2011-09","gross":1028313.8,"returned":16980.64,"rate":1.65},{"month":"2011-10","gross":1103310.96,"returned":41613.03,"rate":3.77},{"month":"2011-11","gross":1452112.69,"returned":24991.44,"rate":1.72},{"month":"2011-12","gross":614487.63,"returned":174091.36,"rate":28.33}],"countries":[{"country":"Spain","orders":144,"gross":98561.47,"returned":12955.19,"rate":13.14},{"country":"Japan","orders":33,"gross":47138.39,"returned":3277.14,"rate":6.95},{"country":"Denmark","orders":42,"gross":68560.19,"returned":4067.1,"rate":5.93},{"country":"France","orders":598,"gross":316750.71,"returned":17686.24,"rate":5.58},{"country":"Channel Islands","orders":54,"gross":44343.86,"returned":2188.52,"rate":4.94},{"country":"United Kingdom","orders":36184,"gross":17176182.49,"returned":638674.89,"rate":3.72},{"country":"EIRE","orders":581,"gross":628546.94,"returned":20305.05,"rate":3.23},{"country":"Italy","orders":59,"gross":29309.3,"returned":727.7,"rate":2.48},{"country":"Germany","orders":753,"gross":388271.08,"returned":8928.84,"rate":2.3},{"country":"Sweden","orders":99,"gross":86319.14,"returned":1973.97,"rate":2.29}],"uk_rate":3.72,"family":[{"label":"Black Cherry Lights","description":"BLACK CHERRY LIGHTS","stock_code":"79323B","orders":58,"gross":1565.7,"returned":1557.2,"rate":99.46},{"label":"Gold Cherry Lights","description":"GOLD  CHERRY LIGHTS","stock_code":"79323G","orders":61,"gross":2007.88,"returned":1037.45,"rate":51.67},{"label":"Silver Cherry Lights","description":"SILVER CHERRY LIGHTS","stock_code":"79323S","orders":56,"gross":2084.32,"returned":976.8,"rate":46.86},{"label":"Green Cherry Lights","description":"GREEN CHERRY LIGHTS","stock_code":"79323GR","orders":83,"gross":3209.36,"returned":1168.5,"rate":36.41},{"label":"White Cherry Lights","description":"WHITE CHERRY LIGHTS","stock_code":"79323W","orders":349,"gross":18048.72,"returned":6421.1,"rate":35.58},{"label":"Light Pink Cherry Lights","description":"LIGHT PINK CHERRY LIGHTS","stock_code":"79323LP","orders":170,"gross":8481.19,"returned":2702.8,"rate":31.87},{"label":"Pink Cherry Lights","description":"PINK CHERRY LIGHTS","stock_code":"79323P","orders":265,"gross":13787.93,"returned":4021.35,"rate":29.17}],"concentration":[{"n":1,"share":23.29},{"n":5,"share":38.61},{"n":10,"share":42.54},{"n":25,"share":49.24},{"n":50,"share":55.3},{"n":100,"share":63.59},{"n":250,"share":76.49}]};
+
+/* ==================================================================
+   Small SVG charting layer.
+   Written by hand rather than pulled from a library so that every mark
+   follows the same spec: 2px lines, <=24px bars with a 4px rounded
+   data-end, hairline solid gridlines, and a hover layer on every chart.
+   ================================================================== */
+const SVGNS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}) => {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+};
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const fmtGBP = (v, dp = 0) => {
+  const a = Math.abs(v);
+  if (a >= 1e6) return "£" + (v / 1e6).toFixed(2) + "M";
+  if (a >= 1e3) return "£" + (v / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "K";
+  return "£" + v.toFixed(dp);
+};
+const fmtPct = (v, dp = 1) => v.toFixed(dp) + "%";
+const fmtInt = v => v.toLocaleString("en-GB");
+const monthLabel = m => {
+  const [y, mo] = m.split("-");
+  return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+mo - 1] + " " + y.slice(2);
+};
+
+/* Tooltip: built with textContent only - labels come from the data file
+   and are never interpolated into HTML. */
+function makeTip(host) {
+  const tip = document.createElement("div");
+  tip.className = "tip";
+  host.appendChild(tip);
+  return {
+    show(x, y, head, rows) {
+      tip.textContent = "";
+      const h = document.createElement("div");
+      h.className = "t-head";
+      h.textContent = head;
+      tip.appendChild(h);
+      rows.forEach(r => {
+        const row = document.createElement("div");
+        row.className = "t-row";
+        if (r.colour) {
+          const k = document.createElement("span");
+          k.className = "t-key";
+          k.style.background = r.colour;
+          row.appendChild(k);
+        }
+        const v = document.createElement("span");
+        v.className = "t-val";
+        v.textContent = r.value;
+        row.appendChild(v);
+        if (r.name) {
+          const n = document.createElement("span");
+          n.className = "t-name";
+          n.textContent = r.name;
+          row.appendChild(n);
+        }
+        tip.appendChild(row);
+      });
+      tip.style.opacity = "1";
+      const hw = host.clientWidth, tw = tip.offsetWidth;
+      tip.style.left = Math.max(4, Math.min(x + 14, hw - tw - 4)) + "px";
+      tip.style.top = Math.max(0, y - 10) + "px";
+    },
+    hide() { tip.style.opacity = "0"; }
+  };
+}
+
+/* Collapsible table view - the WCAG-clean twin of every chart. */
+function tableView(host, columns, rows, summaryText = "Show data table") {
+  const d = document.createElement("details");
+  d.className = "tableview";
+  const s = document.createElement("summary");
+  s.textContent = summaryText;
+  d.appendChild(s);
+  const t = document.createElement("table");
+  const thead = document.createElement("thead");
+  const htr = document.createElement("tr");
+  columns.forEach(c => { const th = document.createElement("th"); th.textContent = c; htr.appendChild(th); });
+  thead.appendChild(htr); t.appendChild(thead);
+  const tb = document.createElement("tbody");
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    r.forEach(cell => { const td = document.createElement("td"); td.textContent = cell; tr.appendChild(td); });
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb); d.appendChild(t);
+  host.parentElement.appendChild(d);
+}
+
+function legend(host, items) {
+  const l = document.createElement("div");
+  l.className = "legend";
+  items.forEach(it => {
+    const s = document.createElement("span");
+    const i = document.createElement("i");
+    if (it.line) i.className = "line";
+    i.style.background = it.colour;
+    s.appendChild(i);
+    s.appendChild(document.createTextNode(it.label));
+    l.appendChild(s);
+  });
+  host.parentElement.insertBefore(l, host.nextSibling);
+}
+
+function niceTicks(max, count = 5) {
+  const raw = max / count;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  const step = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10) * mag;
+  const ticks = [];
+  for (let v = 0; v <= max * 1.0001; v += step) ticks.push(v);
+  if (ticks[ticks.length - 1] < max) ticks.push(ticks[ticks.length - 1] + step);
+  return ticks;
+}
+
+/* ---------------------------------------------------- line chart */
+function lineChart(hostId, opts) {
+  const host = document.getElementById(hostId);
+  host.textContent = "";
+  const W = 560, H = opts.height || 230;
+  const M = { t: 12, r: 16, b: 34, l: opts.left || 56 };
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  svg.appendChild(el("title")).textContent = opts.alt || "";
+  host.appendChild(svg);
+
+  const n = opts.labels.length;
+  const allVals = opts.series.flatMap(s => s.values);
+  const maxV = opts.maxOverride || Math.max(...allVals);
+  const ticks = niceTicks(maxV);
+  const top = ticks[ticks.length - 1];
+  const X = i => M.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const Y = v => M.t + ih - (v / top) * ih;
+
+  ticks.forEach(t => {
+    svg.appendChild(el("line", {
+      x1: M.l, x2: M.l + iw, y1: Y(t), y2: Y(t),
+      stroke: css("--grid"), "stroke-width": 1
+    }));
+    const tx = el("text", {
+      x: M.l - 9, y: Y(t) + 3.5, "text-anchor": "end",
+      fill: css("--ink-2"), "font-size": 10.5, "font-family": "var(--font)"
+    });
+    tx.textContent = opts.yFormat(t);
+    svg.appendChild(tx);
+  });
+
+  svg.appendChild(el("line", {
+    x1: M.l, x2: M.l + iw, y1: M.t + ih, y2: M.t + ih,
+    stroke: css("--axis"), "stroke-width": 1
+  }));
+
+  // Either explicit tick positions, or every nth label.
+  const every = Math.ceil(n / (opts.xTickCount || 7));
+  const tickSet = opts.tickIndices ? new Set(opts.tickIndices) : null;
+  opts.labels.forEach((lab, i) => {
+    if (tickSet) { if (!tickSet.has(i)) return; }
+    else if (i % every && i !== n - 1) return;
+    const tx = el("text", {
+      x: X(i), y: M.t + ih + 17, "text-anchor": "middle",
+      fill: css("--ink-2"), "font-size": 10.5, "font-family": "var(--font)"
+    });
+    tx.textContent = opts.xFormat ? opts.xFormat(lab) : lab;
+    svg.appendChild(tx);
+  });
+
+  if (opts.refLine !== undefined) {
+    svg.appendChild(el("line", {
+      x1: M.l, x2: M.l + iw, y1: Y(opts.refLine), y2: Y(opts.refLine),
+      stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4"
+    }));
+    const rt = el("text", {
+      x: M.l + 4, y: Y(opts.refLine) - 6,
+      fill: css("--ink-2"), "font-size": 10, "font-family": "var(--font)"
+    });
+    rt.textContent = opts.refLabel;
+    svg.appendChild(rt);
+  }
+
+  opts.series.forEach(s => {
+    const pts = s.values.map((v, i) => [X(i), Y(v)]);
+    if (s.fill) {
+      const dA = `M${pts[0][0]},${M.t + ih} ` + pts.map(p => `L${p[0]},${p[1]}`).join(" ")
+               + ` L${pts[pts.length - 1][0]},${M.t + ih} Z`;
+      svg.appendChild(el("path", { d: dA, fill: s.colour, "fill-opacity": 0.10 }));
+    }
+    svg.appendChild(el("path", {
+      d: "M" + pts.map(p => `${p[0]},${p[1]}`).join(" L"),
+      fill: "none", stroke: s.colour, "stroke-width": 2,
+      "stroke-linejoin": "round", "stroke-linecap": "round"
+    }));
+  });
+
+  // Hover: a crosshair that snaps to the nearest x, so the reader aims at a
+  // date rather than at a 2px line, and one readout listing every series.
+  const cross = el("line", {
+    y1: M.t, y2: M.t + ih, stroke: css("--axis"), "stroke-width": 1, opacity: 0
+  });
+  svg.appendChild(cross);
+  const dots = opts.series.map(s => {
+    const c = el("circle", {
+      r: 4.5, fill: s.colour, stroke: css("--surface"), "stroke-width": 2, opacity: 0
+    });
+    svg.appendChild(c);
+    return c;
+  });
+
+  const tip = makeTip(host);
+  const hit = el("rect", { x: M.l, y: M.t, width: iw, height: ih, fill: "transparent" });
+  svg.appendChild(hit);
+
+  function move(ev) {
+    const r = svg.getBoundingClientRect();
+    const px = ((ev.clientX - r.left) / r.width) * W;
+    let i = Math.round(((px - M.l) / iw) * (n - 1));
+    i = Math.max(0, Math.min(n - 1, i));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i));
+    cross.setAttribute("opacity", 1);
+    opts.series.forEach((s, k) => {
+      dots[k].setAttribute("cx", X(i));
+      dots[k].setAttribute("cy", Y(s.values[i]));
+      dots[k].setAttribute("opacity", 1);
+    });
+    const hostR = host.getBoundingClientRect();
+    tip.show(
+      ev.clientX - hostR.left, ev.clientY - hostR.top,
+      opts.xFormat ? opts.xFormat(opts.labels[i]) : opts.labels[i],
+      opts.series.map(s => ({
+        colour: s.colour, value: opts.tipFormat(s.values[i]),
+        name: opts.series.length > 1 ? s.label : ""
+      }))
+    );
+  }
+  hit.addEventListener("pointermove", move);
+  hit.addEventListener("pointerleave", () => {
+    cross.setAttribute("opacity", 0);
+    dots.forEach(d => d.setAttribute("opacity", 0));
+    tip.hide();
+  });
+}
+
+/* ---------------------------------------------------- horizontal bars */
+function barChart(hostId, opts) {
+  const host = document.getElementById(hostId);
+  host.textContent = "";
+  const rows = opts.rows;
+  const barH = Math.min(opts.barHeight || 18, 24);   // never fill the slot
+  const slot = barH + (opts.gap || 16);
+  // A reference line needs a clear lane for its label, above the first bar.
+  const W = 560, M = { t: opts.refLine !== undefined ? 22 : 10, r: 52, b: 28, l: opts.left || 140 };
+  const H = M.t + rows.length * slot + M.b;
+  const iw = W - M.l - M.r;
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  svg.appendChild(el("title")).textContent = opts.alt || "";
+  host.appendChild(svg);
+
+  const maxV = Math.max(...rows.map(r => r.value), opts.refLine || 0);
+  const ticks = niceTicks(maxV);
+  const top = ticks[ticks.length - 1];
+  const X = v => M.l + (v / top) * iw;
+
+  ticks.forEach(t => {
+    svg.appendChild(el("line", {
+      x1: X(t), x2: X(t), y1: M.t, y2: M.t + rows.length * slot,
+      stroke: css("--grid"), "stroke-width": 1
+    }));
+    const tx = el("text", {
+      x: X(t), y: H - 10, "text-anchor": "middle",
+      fill: css("--ink-2"), "font-size": 10.5, "font-family": "var(--font)"
+    });
+    tx.textContent = opts.format(t);
+    svg.appendChild(tx);
+  });
+  svg.appendChild(el("line", {
+    x1: M.l, x2: M.l, y1: M.t, y2: M.t + rows.length * slot,
+    stroke: css("--axis"), "stroke-width": 1
+  }));
+
+  const tip = makeTip(host);
+
+  rows.forEach((r, i) => {
+    const y = M.t + i * slot + (slot - barH) / 2;
+    const w = Math.max(X(r.value) - M.l, 0.5);
+    const colour = r.colour || css("--series-1");
+
+    const lab = el("text", {
+      x: M.l - 10, y: y + barH / 2 + 3.7, "text-anchor": "end",
+      fill: css("--ink"), "font-size": 11.5, "font-family": "var(--font)"
+    });
+    lab.textContent = r.label;
+    svg.appendChild(lab);
+
+    // 4px rounded data-end, square at the baseline.
+    const rad = Math.min(4, w);
+    const path = `M${M.l},${y} H${M.l + w - rad} A${rad},${rad} 0 0 1 ${M.l + w},${y + rad}
+                  V${y + barH - rad} A${rad},${rad} 0 0 1 ${M.l + w - rad},${y + barH} H${M.l} Z`;
+    const bar = el("path", { d: path, fill: colour });
+    svg.appendChild(bar);
+
+    const vt = el("text", {
+      x: M.l + w + 8, y: y + barH / 2 + 3.7,
+      fill: css("--ink-2"), "font-size": 10.5, "font-family": "var(--font)"
+    });
+    vt.textContent = opts.labelFormat ? opts.labelFormat(r.value) : opts.format(r.value);
+    svg.appendChild(vt);
+
+    // Hit target spans the whole slot, not just the painted bar.
+    const hit = el("rect", {
+      x: M.l, y: M.t + i * slot, width: iw, height: slot, fill: "transparent"
+    });
+    svg.appendChild(hit);
+    hit.addEventListener("pointermove", ev => {
+      bar.setAttribute("fill-opacity", 0.82);
+      const hr = host.getBoundingClientRect();
+      tip.show(ev.clientX - hr.left, ev.clientY - hr.top, r.label,
+        (r.detail || [{ value: opts.format(r.value), name: opts.valueName || "" }])
+          .map(d => ({ ...d, colour: d.colour === undefined ? colour : d.colour })));
+    });
+    hit.addEventListener("pointerleave", () => {
+      bar.setAttribute("fill-opacity", 1); tip.hide();
+    });
+  });
+
+  if (opts.refLine !== undefined) {
+    svg.appendChild(el("line", {
+      x1: X(opts.refLine), x2: X(opts.refLine), y1: M.t, y2: M.t + rows.length * slot,
+      stroke: css("--ink-2"), "stroke-width": 1.5, "stroke-dasharray": "6 4"
+    }));
+    const rt = el("text", {
+      x: X(opts.refLine), y: M.t - 7, "text-anchor": "middle",
+      fill: css("--ink-2"), "font-size": 10, "font-family": "var(--font)"
+    });
+    rt.textContent = opts.refLabel;
+    svg.appendChild(rt);
+  }
+}
+
+/* ---------------------------------------------------- grouped bars */
+function groupedBarChart(hostId, opts) {
+  const host = document.getElementById(hostId);
+  host.textContent = "";
+  const rows = opts.rows, ns = opts.series.length;
+  const barH = 9, inner = 2, slot = ns * barH + (ns - 1) * inner + 15;
+  const W = 560, M = { t: 10, r: 48, b: 28, l: opts.left || 128 };
+  const H = M.t + rows.length * slot + M.b;
+  const iw = W - M.l - M.r;
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  svg.appendChild(el("title")).textContent = opts.alt || "";
+  host.appendChild(svg);
+
+  const maxV = Math.max(...rows.flatMap(r => opts.series.map(s => r[s.key])));
+  const ticks = niceTicks(maxV);
+  const top = ticks[ticks.length - 1];
+  const X = v => M.l + (v / top) * iw;
+
+  ticks.forEach(t => {
+    svg.appendChild(el("line", {
+      x1: X(t), x2: X(t), y1: M.t, y2: M.t + rows.length * slot,
+      stroke: css("--grid"), "stroke-width": 1
+    }));
+    const tx = el("text", {
+      x: X(t), y: H - 10, "text-anchor": "middle",
+      fill: css("--ink-2"), "font-size": 10.5, "font-family": "var(--font)"
+    });
+    tx.textContent = opts.format(t);
+    svg.appendChild(tx);
+  });
+  svg.appendChild(el("line", {
+    x1: M.l, x2: M.l, y1: M.t, y2: M.t + rows.length * slot,
+    stroke: css("--axis"), "stroke-width": 1
+  }));
+
+  const tip = makeTip(host);
+
+  rows.forEach((r, i) => {
+    const y0 = M.t + i * slot + 7;
+    const lab = el("text", {
+      x: M.l - 10, y: y0 + (ns * barH + (ns - 1) * inner) / 2 + 3.7, "text-anchor": "end",
+      fill: css("--ink"), "font-size": 11.5, "font-family": "var(--font)"
+    });
+    lab.textContent = r.label;
+    svg.appendChild(lab);
+
+    opts.series.forEach((s, k) => {
+      const y = y0 + k * (barH + inner);
+      const w = Math.max(X(r[s.key]) - M.l, 0.5);
+      const rad = Math.min(4, w);
+      svg.appendChild(el("path", {
+        d: `M${M.l},${y} H${M.l + w - rad} A${rad},${rad} 0 0 1 ${M.l + w},${y + rad}
+            V${y + barH - rad} A${rad},${rad} 0 0 1 ${M.l + w - rad},${y + barH} H${M.l} Z`,
+        fill: s.colour
+      }));
+      const vt = el("text", {
+        x: M.l + w + 7, y: y + barH / 2 + 3.4,
+        fill: css("--ink-2"), "font-size": 9.5, "font-family": "var(--font)"
+      });
+      vt.textContent = opts.format(r[s.key]);
+      svg.appendChild(vt);
+    });
+
+    const hit = el("rect", {
+      x: M.l, y: M.t + i * slot, width: iw, height: slot, fill: "transparent"
+    });
+    svg.appendChild(hit);
+    hit.addEventListener("pointermove", ev => {
+      const hr = host.getBoundingClientRect();
+      tip.show(ev.clientX - hr.left, ev.clientY - hr.top, r.label,
+        opts.series.map(s => ({ colour: s.colour, value: opts.format(r[s.key]), name: s.label }))
+          .concat(r.extra || []));
+    });
+    hit.addEventListener("pointerleave", () => tip.hide());
+  });
+}
+
+/* ---------------------------------------------------- heatmap */
+function heatmap(hostId, opts) {
+  const host = document.getElementById(hostId);
+  host.textContent = "";
+  const W = 560, M = { t: 14, r: 14, b: 50, l: 58 };
+  const cols = opts.cols, rowsN = opts.rows;
+  const cw = (W - M.l - M.r) / cols.length;
+  const ch = 36;
+  const H = M.t + rowsN.length * ch + M.b;
+
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  svg.appendChild(el("title")).textContent = opts.alt || "";
+  host.appendChild(svg);
+
+  const max = Math.max(...opts.cells.map(c => c.v));
+  const ramp = [0,1,2,3,4,5,6].map(i => css("--ramp-" + i));
+  const colourFor = v => ramp[Math.min(ramp.length - 1, Math.floor((v / max) * ramp.length))];
+  const tip = makeTip(host);
+
+  opts.cells.forEach(c => {
+    const ci = cols.indexOf(c.x), ri = rowsN.indexOf(c.y);
+    const x = M.l + ci * cw, y = M.t + ri * ch;
+    // 2px surface gap between cells - white does the separating.
+    svg.appendChild(el("rect", {
+      x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, rx: 3,
+      fill: colourFor(c.v)
+    }));
+    const dark = c.v > max * 0.55;
+    const t = el("text", {
+      x: x + cw / 2, y: y + ch / 2 + 4, "text-anchor": "middle",
+      fill: dark ? "#ffffff" : css("--ink"),
+      "font-size": 11, "font-weight": 600, "font-family": "var(--font)"
+    });
+    t.textContent = fmtInt(c.v);
+    svg.appendChild(t);
+
+    const hit = el("rect", { x, y, width: cw, height: ch, fill: "transparent" });
+    svg.appendChild(hit);
+    hit.addEventListener("pointermove", ev => {
+      const hr = host.getBoundingClientRect();
+      tip.show(ev.clientX - hr.left, ev.clientY - hr.top,
+        `Recency ${c.y} · Frequency ${c.x}`,
+        [{ value: fmtInt(c.v), name: "customers" },
+         { value: fmtGBP(c.rev), name: "net revenue" }]);
+    });
+    hit.addEventListener("pointerleave", () => tip.hide());
+  });
+
+  cols.forEach((c, i) => {
+    const t = el("text", {
+      x: M.l + i * cw + cw / 2, y: M.t + rowsN.length * ch + 17, "text-anchor": "middle",
+      fill: css("--ink-2"), "font-size": 11, "font-family": "var(--font)"
+    });
+    t.textContent = c;
+    svg.appendChild(t);
+  });
+  rowsN.forEach((r, i) => {
+    const t = el("text", {
+      x: M.l - 12, y: M.t + i * ch + ch / 2 + 4, "text-anchor": "end",
+      fill: css("--ink-2"), "font-size": 11, "font-family": "var(--font)"
+    });
+    t.textContent = r;
+    svg.appendChild(t);
+  });
+  const xl = el("text", {
+    x: M.l + (W - M.l - M.r) / 2, y: H - 20, "text-anchor": "middle",
+    fill: css("--ink-2"), "font-size": 11, "font-family": "var(--font)"
+  });
+  xl.textContent = "Frequency score  (5 = most orders)";
+  svg.appendChild(xl);
+  const yl = el("text", {
+    x: 14, y: M.t + (rowsN.length * ch) / 2, "text-anchor": "middle",
+    fill: css("--ink-2"), "font-size": 11, "font-family": "var(--font)",
+    transform: `rotate(-90 14 ${M.t + (rowsN.length * ch) / 2})`
+  });
+  yl.textContent = "Recency score  (5 = most recent)";
+  svg.appendChild(yl);
+}
+
+/* ---------------------------------------------------- segmented bar */
+/* Built from HTML blocks rather than SVG: an SVG scales with its container,
+   which would blow the 28px bar and its label up on a full-width card. */
+function segmentedBar(hostId, opts) {
+  const host = document.getElementById(hostId);
+  host.textContent = "";
+  const total = opts.parts.reduce((a, p) => a + p.value, 0);
+
+  const bar = document.createElement("div");
+  bar.className = "segbar";
+  bar.setAttribute("role", "img");
+  bar.setAttribute("aria-label", opts.alt || "");
+  host.appendChild(bar);
+  const tip = makeTip(host);
+
+  opts.parts.forEach(p => {
+    const share = p.value / total;
+    const seg = document.createElement("div");
+    seg.className = "seg";
+    seg.style.flex = share + " 1 0";
+    seg.style.background = p.colour;
+    // Only print the label when the block is wide enough to hold it.
+    if (share > 0.14) seg.textContent = `${fmtGBP(p.value)}  ${Math.round(100 * share)}%`;
+    seg.addEventListener("pointermove", ev => {
+      const hr = host.getBoundingClientRect();
+      tip.show(ev.clientX - hr.left, ev.clientY - hr.top, p.label, [
+        { value: fmtGBP(p.value), name: "", colour: p.colour },
+        { value: Math.round(100 * share) + "%", name: "of returned value" }
+      ]);
+    });
+    seg.addEventListener("pointerleave", () => tip.hide());
+    bar.appendChild(seg);
+  });
+}
+
+/* ==================================================================
+   Build the page
+   ================================================================== */
+function renderTiles() {
+  const host = document.getElementById("tiles");
+  host.textContent = "";
+  DATA.tiles.forEach(t => {
+    const d = document.createElement("div");
+    d.className = "tile";
+    const l = document.createElement("div"); l.className = "label"; l.textContent = t.label;
+    const v = document.createElement("div"); v.className = "value"; v.textContent = t.value;
+    d.appendChild(l); d.appendChild(v);
+    if (t.note) {
+      const n = document.createElement("div"); n.className = "note";
+      if (t.noteStrong) {
+        const s = document.createElement("strong"); s.textContent = t.noteStrong;
+        n.appendChild(s); n.appendChild(document.createTextNode(" " + t.note));
+      } else { n.textContent = t.note; }
+      d.appendChild(n);
+    }
+    host.appendChild(d);
+  });
+}
+
+function renderAll() {
+  renderTiles();
+  document.querySelectorAll(".tableview").forEach(n => n.remove());
+  document.querySelectorAll(".legend").forEach(n => n.remove());
+
+  /* --- Q1: monthly revenue --- */
+  const m = DATA.monthly;
+  lineChart("c-monthly", {
+    labels: m.map(r => r.month),
+    xFormat: monthLabel,
+    series: [{ label: "Net revenue", colour: css("--series-1"), values: m.map(r => r.net), fill: true }],
+    yFormat: v => fmtGBP(v),
+    tipFormat: v => fmtGBP(v, 0),
+    alt: "Net revenue by month, December 2009 to December 2011.",
+    height: 236
+  });
+  tableView(document.getElementById("c-monthly"),
+    ["Month", "Gross revenue", "Returned", "Net revenue", "Orders"],
+    m.map(r => [monthLabel(r.month), fmtGBP(r.gross), fmtGBP(r.returned), fmtGBP(r.net), fmtInt(r.orders)]));
+
+  /* --- Q1: Pareto --- */
+  const p = DATA.pareto;
+  lineChart("c-pareto", {
+    labels: p.map(r => r.cpct),
+    xFormat: v => Math.round(v) + "%",
+    series: [{ label: "Cumulative revenue", colour: css("--series-1"), values: p.map(r => r.rpct), fill: true }],
+    yFormat: v => Math.round(v) + "%",
+    tipFormat: v => v.toFixed(1) + "% of revenue",
+    maxOverride: 100,
+    alt: "Cumulative share of revenue against share of customers.",
+    height: 236,
+    // Snap the x ticks to round percentages rather than whatever the
+    // downsampled rows happen to land on.
+    tickIndices: [0, 20, 40, 60, 80, 100].map(target => {
+      let best = 0, bestD = Infinity;
+      p.forEach((row, i) => {
+        const d = Math.abs(row.cpct - target);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+      return best;
+    })
+  });
+  tableView(document.getElementById("c-pareto"),
+    ["Top share of customers", "Customers", "Cumulative revenue", "Share of revenue"],
+    DATA.checkpoints.map(r => [r.pct + "%", fmtInt(r.customers), fmtGBP(r.revenue), fmtPct(r.rpct)]),
+    "Show concentration checkpoints");
+
+  /* --- Q1: segments --- */
+  groupedBarChart("c-segments", {
+    rows: DATA.segments.map(s => ({
+      label: s.segment, rev: s.revenue_pct, cust: s.customer_pct,
+      extra: [{ value: fmtGBP(s.net_revenue), name: "net revenue" },
+              { value: fmtInt(s.customers), name: "customers" }]
+    })),
+    series: [
+      { key: "rev", label: "Share of net revenue", colour: css("--series-1") },
+      { key: "cust", label: "Share of customers", colour: css("--series-2") }
+    ],
+    format: v => v.toFixed(1) + "%",
+    alt: "Share of customers against share of revenue for each RFM segment."
+  });
+  legend(document.getElementById("c-segments"), [
+    { label: "Share of net revenue", colour: css("--series-1") },
+    { label: "Share of customers", colour: css("--series-2") }
+  ]);
+  tableView(document.getElementById("c-segments"),
+    ["Segment", "Customers", "% of customers", "Net revenue", "% of revenue", "Per customer", "Avg days since order"],
+    DATA.segments.map(s => [s.segment, fmtInt(s.customers), fmtPct(s.customer_pct),
+      fmtGBP(s.net_revenue), fmtPct(s.revenue_pct), fmtGBP(s.per_customer),
+      Math.round(s.avg_recency)]));
+
+  /* --- Q1: heatmap --- */
+  heatmap("c-heatmap", {
+    cols: [1, 2, 3, 4, 5],
+    rows: [5, 4, 3, 2, 1],
+    cells: DATA.heatmap.map(c => ({ x: c.f, y: c.r, v: c.customers, rev: c.revenue })),
+    alt: "Customer counts across the recency by frequency grid."
+  });
+  tableView(document.getElementById("c-heatmap"),
+    ["Recency score", "Frequency score", "Customers", "Net revenue"],
+    DATA.heatmap.map(c => [c.r, c.f, fmtInt(c.customers), fmtGBP(c.revenue)]));
+
+  /* --- Q2: composition --- */
+  segmentedBar("c-composition", {
+    parts: [
+      { label: "Order-entry reversals", value: DATA.returns.reversed, colour: css("--series-2") },
+      { label: "Genuine customer returns", value: DATA.returns.genuine, colour: css("--series-1") }
+    ],
+    alt: "The returns figure split into order-entry reversals and genuine returns."
+  });
+  legend(document.getElementById("c-composition"), [
+    { label: "Order-entry reversals — " + fmtGBP(DATA.returns.reversed), colour: css("--series-2") },
+    { label: "Genuine customer returns — " + fmtGBP(DATA.returns.genuine), colour: css("--series-1") }
+  ]);
+  tableView(document.getElementById("c-composition"),
+    ["Measure", "Value"],
+    [["Gross revenue", fmtGBP(DATA.returns.gross)],
+     ["Returned value (headline)", fmtGBP(DATA.returns.total)],
+     ["Headline return rate", fmtPct(DATA.returns.headline_rate, 2)],
+     ["Order-entry reversals", fmtGBP(DATA.returns.reversed)],
+     ["Reversal lines detected", fmtInt(DATA.returns.reversal_lines)],
+     ["Genuine returned value", fmtGBP(DATA.returns.genuine)],
+     ["Restated return rate", fmtPct(DATA.returns.restated_rate, 2)]]);
+
+  /* --- Q2: monthly return rate --- */
+  const rm = DATA.returns_monthly;
+  lineChart("c-returns-monthly", {
+    labels: rm.map(r => r.month),
+    xFormat: monthLabel,
+    series: [{ label: "Return rate", colour: css("--series-1"), values: rm.map(r => r.rate), fill: true }],
+    yFormat: v => v.toFixed(0) + "%",
+    tipFormat: v => v.toFixed(2) + "%",
+    refLine: DATA.returns.headline_rate,
+    refLabel: "Period average  " + DATA.returns.headline_rate.toFixed(2) + "%",
+    alt: "Return rate by month.",
+    height: 236, left: 44
+  });
+  tableView(document.getElementById("c-returns-monthly"),
+    ["Month", "Gross revenue", "Returned value", "Return rate"],
+    rm.map(r => [monthLabel(r.month), fmtGBP(r.gross), fmtGBP(r.returned), fmtPct(r.rate, 2)]));
+
+  /* --- Q2: countries --- */
+  barChart("c-countries", {
+    rows: DATA.countries.map(c => ({
+      label: c.country, value: c.rate,
+      detail: [{ value: fmtPct(c.rate, 2), name: "return rate" },
+               { value: fmtGBP(c.returned), name: "returned" },
+               { value: fmtGBP(c.gross), name: "gross revenue" }]
+    })),
+    format: v => v.toFixed(0) + "%",
+    labelFormat: v => v.toFixed(1) + "%",
+    refLine: DATA.uk_rate,
+    refLabel: "UK  " + DATA.uk_rate.toFixed(1) + "%",
+    left: 112,
+    alt: "Return rate by market against the UK baseline."
+  });
+  tableView(document.getElementById("c-countries"),
+    ["Market", "Orders", "Gross revenue", "Returned value", "Return rate"],
+    DATA.countries.map(c => [c.country, fmtInt(c.orders), fmtGBP(c.gross), fmtGBP(c.returned), fmtPct(c.rate, 2)]));
+
+  /* --- Q2: product family --- */
+  barChart("c-family", {
+    rows: DATA.family.map(f => ({
+      label: f.label, value: f.rate,
+      detail: [{ value: fmtPct(f.rate, 1), name: "return rate" },
+               { value: fmtGBP(f.returned), name: "returned" },
+               { value: fmtGBP(f.gross), name: "gross revenue" }]
+    })),
+    format: v => v.toFixed(0) + "%",
+    labelFormat: v => v.toFixed(0) + "%",
+    refLine: DATA.returns.headline_rate,
+    refLabel: "Baseline  " + DATA.returns.headline_rate.toFixed(1) + "%",
+    left: 148,
+    alt: "Return rate for every variant of product family 79323."
+  });
+  tableView(document.getElementById("c-family"),
+    ["Variant", "Stock code", "Orders", "Gross revenue", "Returned value", "Return rate"],
+    DATA.family.map(f => [f.description, f.stock_code, fmtInt(f.orders),
+      fmtGBP(f.gross), fmtGBP(f.returned), fmtPct(f.rate, 1)]));
+
+  /* --- Q2: concentration --- */
+  barChart("c-concentration", {
+    rows: DATA.concentration.map(c => ({
+      label: "Worst " + fmtInt(c.n) + " SKUs", value: c.share,
+      detail: [{ value: fmtPct(c.share), name: "of returned value" }]
+    })),
+    format: v => v.toFixed(0) + "%",
+    labelFormat: v => v.toFixed(1) + "%",
+    left: 118, barHeight: 16, gap: 13,
+    alt: "Share of returned value held by the worst N products."
+  });
+  tableView(document.getElementById("c-concentration"),
+    ["Worst N products", "Share of all returned value"],
+    DATA.concentration.map(c => [fmtInt(c.n), fmtPct(c.share)]));
+}
+
+/* theme toggle - charts re-read the CSS variables on redraw */
+const toggle = document.getElementById("themeToggle");
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme")
+    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+}
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  toggle.textContent = t === "dark" ? "Light mode" : "Dark mode";
+  renderAll();
+}
+toggle.addEventListener("click", () => setTheme(currentTheme() === "dark" ? "light" : "dark"));
+toggle.textContent = currentTheme() === "dark" ? "Light mode" : "Dark mode";
+
+renderAll();
+
+let resizeTimer;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(renderAll, 180);
+});
+</script>
+</body>
+</html>

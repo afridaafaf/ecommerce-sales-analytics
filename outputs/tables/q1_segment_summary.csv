@@ -1,0 +1,11 @@
+segment,customers,net_revenue,avg_revenue,avg_orders,avg_recency_days,customer_pct,revenue_pct,revenue_per_customer,is_at_risk
+Champions,844,8812886.69,10441.81,19.12,8.12,14.46,52.88,10441.81,False
+Loyal Customers,1133,4476845.71,3951.32,9.75,65.77,19.41,26.86,3951.32,False
+At Risk,766,941052.94,1228.53,3.87,371.66,13.12,5.65,1228.53,True
+Hibernating,1495,658472.46,440.45,1.25,455.08,25.61,3.95,440.45,True
+Potential Loyalists,692,642240.3,928.09,2.62,25.23,11.85,3.85,928.09,False
+Cannot Lose Them,74,491437.61,6641.05,16.14,338.31,1.27,2.95,6641.05,True
+Need Attention,264,349808.74,1325.03,3.17,111.35,4.52,2.1,1325.03,False
+About to Sleep,390,219453.2,562.7,1.37,105.05,6.68,1.32,562.7,True
+Promising,123,49627.82,403.48,1.0,37.59,2.11,0.3,403.48,False
+New Customers,57,22891.99,401.61,1.0,10.0,0.98,0.14,401.61,False

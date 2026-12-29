@@ -1,0 +1,2 @@
+orders,customers,products,countries,gross_revenue,returned_value,net_revenue,avg_order_value,first_date,last_date
+39516,5875,4721,43,20050680.95,-723289.02,19327391.93,507.41,2009-12-01 07:45:00,2011-12-09 12:50:00
